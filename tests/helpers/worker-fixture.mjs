@@ -29,7 +29,7 @@ function requestLocal(origin, pathname, { method = 'GET', headers = {}, body } =
     throw new Error('Integration requests must remain on the isolated HTTPS loopback server')
   }
   return new Promise((resolveResponse, reject) => {
-    const request = httpsRequest(url, { method, headers, rejectUnauthorized: false }, response => {
+    const request = httpsRequest(url, { method, headers: { ...headers, ...(body !== undefined ? { 'Content-Length': Buffer.byteLength(body) } : {}) }, rejectUnauthorized: false }, response => {
       const chunks = []
       response.on('data', chunk => chunks.push(chunk))
       response.on('error', reject)
@@ -50,6 +50,7 @@ function requestLocal(origin, pathname, { method = 'GET', headers = {}, body } =
 }
 
 export class WorkerFixture {
+  constructor(options = {}) { this.options = options }
   async start() {
     this.directory = await mkdtemp(join(tmpdir(), 'setter-auth-test-'))
     this.secret = randomBytes(48).toString('base64url')
@@ -65,7 +66,7 @@ export class WorkerFixture {
     await writeFile(join(assetsDirectory, 'index.html'), '<!doctype html><title>API integration fixture</title>')
     const config = {
       name: 'setter-auth-integration-test',
-      main: resolve(projectRoot, source.main),
+      main: resolve(projectRoot, this.options.main ?? source.main),
       compatibility_date: source.compatibility_date,
       compatibility_flags: source.compatibility_flags,
       ...(source.tsconfig ? { tsconfig: resolve(projectRoot, source.tsconfig) } : {}),
@@ -74,8 +75,9 @@ export class WorkerFixture {
         ENVIRONMENT: 'production',
         BETTER_AUTH_URL: this.origin,
         TRUSTED_ORIGINS: '',
+        ...this.options.vars,
       },
-      assets: { ...source.assets, directory: assetsDirectory },
+      assets: { ...source.assets, directory: this.options.assetsDirectory ?? assetsDirectory },
       d1_databases: source.d1_databases.map(database => ({
         ...database,
         database_id: randomUUID(),
@@ -87,7 +89,7 @@ export class WorkerFixture {
       migrations: source.migrations,
     }
     await writeFile(this.configPath, JSON.stringify(config, null, 2))
-    await writeFile(join(this.directory, '.dev.vars'), `BETTER_AUTH_SECRET=${this.secret}\n`, { mode: 0o600 })
+    await writeFile(join(this.directory, '.dev.vars'), `BETTER_AUTH_SECRET=${this.secret}\n${Object.entries(this.options.secrets ?? {}).map(([name, value]) => `${name}=${value}`).join('\n')}\n`, { mode: 0o600 })
     this.environment = {
       ...process.env,
       CI: '1',

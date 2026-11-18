@@ -1,0 +1,15 @@
+$kind: http-request
+url: https://chatbot.nicoberry008.workers.dev/api/auth/sign-in/email
+method: POST
+headers:
+  Origin: https://chatbot.nicoberry008.workers.dev
+body:
+  type: json
+  content: |-
+    {
+      "email": "nicoberry008@gmail.com",
+      "password": "Remedios.007"
+    }
+auth:
+  type: basic
+order: 1000

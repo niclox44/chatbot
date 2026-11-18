@@ -1,0 +1,9 @@
+workspace:
+  id: 9db1d8a4-78ff-48da-82cc-e5fb50e30715
+cloudResources:
+  environments:
+    ../postman/environments/New Environment.environment.yaml: 59409128-fd593b7a-1cb7-4efb-a876-26a6344476b7
+  globals:
+    ../postman/globals/workspace.globals.yaml: f3739a76-9053-450f-82f2-e01e87dde960
+  collections:
+    ../postman/collections/Chatbot: 59409128-68615a12-4f1f-45d7-9055-37286b1c3cb6

@@ -4,7 +4,6 @@ import { authClient, authErrorMessage, connectionErrorMessage } from '../lib/aut
 import type { AuthIdentity, MeResponse, UserProfile } from '../types/auth'
 
 type SignInInput = { email: string; password: string }
-type SignUpInput = SignInInput & { name: string; company_name: string }
 
 type AuthContextValue = {
   user: AuthIdentity | null
@@ -15,7 +14,6 @@ type AuthContextValue = {
   sessionExpired: boolean
   refresh: () => Promise<MeResponse | null>
   signIn: (input: SignInInput) => Promise<MeResponse | null>
-  signUp: (input: SignUpInput) => Promise<MeResponse | null>
   signOut: () => Promise<void>
 }
 
@@ -44,11 +42,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setState((previous) => ({ ...previous, loading: previous.loading || previous.error !== null, error: null }))
 
     try {
-      const response = await fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' })
-      const body = await response.json().catch(() => null)
+      // The public session probe returns 200/null for visitors. Only request the
+      // protected profile after confirming a session, so public pages don't
+      // generate an expected-but-misleading 401 on every visit.
+      let response = await fetch('/api/auth/get-session', { credentials: 'same-origin', cache: 'no-store' })
+      let body = await response.json().catch(() => undefined)
       if (currentRequest !== requestId.current) return null
 
-      if (response.status === 401) {
+      if (response.ok && body?.user?.id) {
+        response = await fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' })
+        body = await response.json().catch(() => undefined)
+        if (currentRequest !== requestId.current) return null
+      }
+
+      if (response.status === 401 || (response.ok && body === null)) {
         const expired = authenticated.current
         authenticated.current = false
         setState((previous) => ({ ...emptySession, loading: false, sessionExpired: expired || previous.sessionExpired }))
@@ -103,25 +110,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return refresh()
   }, [refresh])
 
-  const signUp = useCallback(async (input: SignUpInput) => {
-    let response: Response
-    try {
-      response = await fetch('/api/auth/sign-up/email', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(input),
-      })
-    } catch {
-      throw new Error(connectionErrorMessage)
-    }
-    if (!response.ok) {
-      const body = await response.json().catch(() => null)
-      throw new Error(authErrorMessage({ code: body?.code, status: response.status }))
-    }
-    return refresh()
-  }, [refresh])
-
   const signOut = useCallback(async () => {
     let result
     try {
@@ -135,5 +123,5 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setState({ ...emptySession, loading: false })
   }, [])
 
-  return <AuthContext.Provider value={{ ...state, refresh, signIn, signUp, signOut }}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={{ ...state, refresh, signIn, signOut }}>{children}</AuthContext.Provider>
 }

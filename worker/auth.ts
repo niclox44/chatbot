@@ -22,6 +22,7 @@ export function createAuth(env: Env) {
     trustedOrigins: authOrigins(env),
     emailAndPassword: {
       enabled: true,
+      disableSignUp: true,
       minPasswordLength: 8,
       maxPasswordLength: 128,
       autoSignIn: true,

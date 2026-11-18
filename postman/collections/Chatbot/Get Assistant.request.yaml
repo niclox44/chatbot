@@ -1,0 +1,4 @@
+$kind: http-request
+url: https://chatbot.nicoberry008.workers.dev/api/client/assistant
+method: GET
+order: 3000

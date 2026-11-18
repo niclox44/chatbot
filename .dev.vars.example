@@ -3,3 +3,14 @@ BETTER_AUTH_URL=http://localhost:5173
 # npm run setup:local generates this secret; a manually supplied secret needs at least 32 random characters.
 BETTER_AUTH_SECRET=
 TRUSTED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174,http://localhost:8787,http://127.0.0.1:8787
+
+# Opcionales: URL HTTPS de vídeo MP4/WebM y agenda incrustable.
+PRODUCT_VIDEO_URL=
+CLOSER_CALENDAR_URL=
+
+# Claude (solo servidor). Sonnet 3.5 fue retirado; usamos Sonnet 4.6.
+ANTHROPIC_API_KEY=
+ANTHROPIC_MODEL=claude-sonnet-4-6
+META_GRAPH_VERSION=v25.0
+# Clave AES-256: 64 caracteres hexadecimales aleatorios. No cambiar sin migrar credenciales.
+INTEGRATION_ENCRYPTION_KEY=

@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { salesRoutes, salesAdminRoutes } from './routes/sales'
 import { bodyLimit } from 'hono/body-limit'
 import { createAuth } from './auth'
 import { findProfile, type WorkerContext } from './db/schema'
@@ -7,15 +8,18 @@ import { requireSession } from './middleware/require-session'
 import { adminRoutes } from './routes/admin'
 import { clientRoutes } from './routes/client'
 import { meRoutes } from './routes/me'
+import { integrationRoutes, inboxRoutes, metaWebhookRoutes } from './routes/integrations'
 
 export { SetterAgent } from './agents/SetterAgent'
 
 const app = new Hono<WorkerContext>()
+app.use('/api/webhooks/meta/*', privateHeaders, bodyLimit({ maxSize: 256 * 1024 }))
+app.route('/api/webhooks/meta', metaWebhookRoutes)
 app.use('/api/*', privateHeaders, bodyLimit({ maxSize: 16 * 1024 }), requireSameOrigin)
 app.use('/agents/*', privateHeaders, requireSameOrigin)
 app.on(['GET', 'POST'], '/api/auth/*', async (c) => {
   const authPath = c.req.path.slice('/api/auth'.length)
-  const allowed = c.req.method === 'GET' ? authPath === '/get-session' : ['/sign-up/email', '/sign-in/email', '/sign-out'].includes(authPath)
+  const allowed = c.req.method === 'GET' ? authPath === '/get-session' : ['/sign-in/email', '/sign-out'].includes(authPath)
   if (!allowed) return c.json({ code: 'NOT_FOUND', error: 'Ruta no disponible.' }, 404)
   const auth = createAuth(c.env)
   if (authPath === '/get-session') {
@@ -27,8 +31,12 @@ app.on(['GET', 'POST'], '/api/auth/*', async (c) => {
   }
   return auth.handler(c.req.raw)
 })
+app.route('/api/public', salesRoutes)
+app.route('/api/admin/sales', salesAdminRoutes)
 app.route('/api/me', meRoutes)
 app.route('/api/client', clientRoutes)
+app.route('/api/client/integrations', integrationRoutes)
+app.route('/api/client/conversations', inboxRoutes)
 app.route('/api/admin', adminRoutes)
 app.get('/agents/:clientId', requireSession, async (c) => {
   const identity = c.get('identity')

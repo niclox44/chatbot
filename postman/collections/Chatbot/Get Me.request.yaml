@@ -1,0 +1,9 @@
+$kind: http-request
+url: https://chatbot.nicoberry008.workers.dev/api/me
+method: GET
+auth:
+  type: apikey
+  credentials:
+    key: ""
+    value: ""
+order: 2000

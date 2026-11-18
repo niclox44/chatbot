@@ -1,18 +1,34 @@
-# Setter — frontend y autenticación
+# Setter — asistentes, Instagram y WhatsApp
 
 Aplicación React/Vite con API Hono en Cloudflare Workers, autenticación Better Auth, base de datos D1 y un Durable Object privado por cliente.
 
 ## Alcance
 
-- Landing y formularios de registro e inicio de sesión con el diseño verde petróleo y naranja.
-- Registro público exclusivamente de clientes. Administradores globales creados mediante un comando interno.
+- Landing con espacio reservado para el vídeo del producto y llamada a agendar.
+- Registro público cerrado en la interfaz y en Better Auth. Acceso de clientes existentes por login.
+- Formulario Contacto → Negocio → Reserva, con respuestas persistidas en D1 y atribución UTM.
+- Solicitudes comerciales e invitaciones de un solo uso gestionadas por administradores.
 - Sesiones con cookie HttpOnly; Secure en HTTPS y SameSite=Lax. El rol y el estado se consultan en D1 en cada operación protegida.
-- Panel cliente con identidad real y resumen de su asistente.
+- Panel cliente con identidad real, entrenamiento privado, contactos, embudo comercial y métricas de ventas registradas.
 - Panel de administración con clientes, detalle, fecha de alta, estado del asistente, conversaciones y activación/suspensión.
 - Suspender una cuenta revoca sus sesiones y bloquea nuevos accesos.
 - Durable Object SQLite independiente por cliente, con estado inicial `not_configured` y cero conversaciones.
 
-Las secciones de conversaciones, contactos, configuración, simulador e integraciones del panel cliente siguen siendo vistas de demostración, señaladas como tales. Este cambio incorpora autenticación y administración de cuentas; todavía no conecta Instagram, un modelo de IA, el envío de emails ni la recuperación de contraseña.
+El área `/app` utiliza datos reales de cada cuenta. Las cuentas nuevas empiezan sin contactos ni ingresos. Instagram y WhatsApp se conectan desde **Canales** con credenciales oficiales de Meta. Incluye webhooks firmados, bandeja privada, propuestas de Claude Sonnet 4.6, envío manual y modo automático. Consulta [Configuración de Meta y Claude](docs/integraciones.md) para preparar las claves, permisos y suscripciones. La agenda queda fuera de este cambio.
+
+## Espacio de cliente y entrenamiento
+
+- `/app`: ingresos registrados, ventas ganadas, tasa de cierre y ticket medio con filtros de 7, 30 y 90 días (persistidos en la URL). Los ingresos se calculan a partir de oportunidades ganadas por fecha de cierre en UTC; la tasa de cierre es ganadas / (ganadas + perdidas) del periodo. El valor del embudo abierto es el total actual, independientemente del periodo. Los importes son declarados manualmente, no cobros verificados ni atribución automática a la IA. La exportación CSV incluye las oportunidades cerradas del periodo y neutraliza fórmulas en los campos de texto.
+- `/app/contactos`: crear, editar, buscar, filtrar y eliminar contactos con canal, notas privadas, estado e importe en céntimos de euro. Vistas de lista y embudo. Cada registro representa una oportunidad comercial, con un máximo de 500 por cuenta. Marcar como ganada/perdida registra la fecha de cierre; editar notas conserva esa fecha y reabrir la oportunidad la elimina.
+- `/app/entrenamiento`: nombre y contexto de marca, cliente ideal, productos/precios, políticas, personalidad, idioma, longitud, ejemplos, hasta 12 preguntas frecuentes y condiciones de derivación. El «entrenamiento» es contexto e instrucciones para el modelo, no ajuste de pesos. Máximo 12 KB de contexto. Los cambios requieren guardar y se conservan al navegar entre secciones del panel. Hay advertencia al salir con cambios pendientes.
+- `/app/automatizaciones`: instrucciones de bienvenida y cualificación y selección de modo copiloto/automático. Se aplican al guardar a nuevos mensajes en canales verificados. La derivación humana siempre pausa la IA. La cualificación guía la conversación; no modifica contactos ni ventas.
+- `/app/probar`: chat privado mediante Anthropic Messages API, con `ANTHROPIC_API_KEY` exclusivamente en el servidor y `ANTHROPIC_MODEL=claude-sonnet-4-6`. Sonnet 3.5 fue retirado y no se usa. Devuelve 503 explícito si falta configuración o falla el proveedor. Límite de 5 peticiones/minuto, 100/día y 8 intercambios. No crea contactos ni ventas. El contexto guardado y el historial se envían a Anthropic al solicitar la respuesta.
+- `/app/canales`: validación de cuentas con Meta, credenciales cifradas, URL de webhook propia, estado de verificación, renovación de credenciales y desconexión. Configuración manual de API, sin OAuth ni Embedded Signup.
+- `/app/conversaciones`: mensajes de texto, borradores de Claude, envío manual y pausa/reanudación de IA. Guarda antes de confirmar cada webhook y procesa con alarmas duraderas. Ignora duplicados y ecos. Aplica una ventana de 24 horas y no reenvía automáticamente envíos de resultado incierto. “Aceptado por Meta” no confirma entrega. Adjuntos requieren revisión humana.
+
+La configuración y los contactos persisten en tablas SQLite del Durable Object privado del cliente, creadas automáticamente en su constructor; no requieren una nueva migración D1. El identificador del propietario procede de la sesión. Las escrituras validan campos, origen, rol y versión; una edición obsoleta devuelve 409 para evitar sobrescribir cambios de otra sesión. Las rutas antiguas de asistente/negocio/integraciones siguen mostrando la nueva sección correspondiente.
+
+Endpoints del espacio: `GET /api/client/workspace`, `PUT /api/client/config`, `PUT /api/client/opportunities/:id`, `DELETE /api/client/opportunities/:id` y `POST /api/client/preview`. Todos requieren una cuenta de cliente activa.
 
 ## Desarrollo local
 
@@ -25,7 +41,7 @@ npm run types:worker
 npm run build
 ```
 
-`setup:local` crea `.dev.vars` con un secreto aleatorio y aplica las migraciones **locales**. Si el archivo ya existe, lo conserva. Ningún secreto se guarda en Git.
+`setup:local` crea `.dev.vars` con un secreto aleatorio y aplica las migraciones **locales**. Si el archivo ya existe, conserva sus variables y añade únicamente la clave de cifrado de integraciones cuando falta. Ningún secreto se guarda en Git. Añade `ANTHROPIC_API_KEY` a `.dev.vars` para probar Claude; no la incluyas en variables Vite.
 
 Inicia la API en una terminal:
 
@@ -45,26 +61,50 @@ También puedes abrir `http://localhost:8787` para ver el último frontend compi
 
 ## Primer administrador
 
-1. Registra tu propia cuenta normalmente en `/registro`.
-2. Promueve esa cuenta desde una terminal con acceso al proyecto:
+Si ya tienes una cuenta activa, el comando existente permite promoverla:
 
 ```bash
 npm run admin:create -- tu-correo@empresa.com --local
 ```
 
-3. Vuelve a iniciar sesión. La cuenta accederá a `/admin`.
+Para una instalación nueva, después de aplicar las migraciones, genera una invitación interna:
 
-El comando no establece ni cambia contraseñas y solo promueve una cuenta activa existente. Para una cuenta de producción, el mismo comando requiere `--remote` y permisos sobre D1. No hay selector de rol en el registro ni un endpoint público para promocionar administradores.
+```bash
+npm run admin:invite -- tu-correo@empresa.com "Tu nombre" "Tu empresa" http://localhost:5173 --local
+```
+
+Abre el enlace privado que imprime el comando, establece tu contraseña e inicia sesión. Para producción usa el origen HTTPS real y `--remote`. El enlace caduca en 72 horas y solo se puede utilizar una vez. No se envía por email. El comando no modifica contraseñas ni roles de cuentas existentes; usa `admin:create` para una cuenta ya creada.
+
+## Captación, vídeo y agenda
+
+- `/agendar` guarda los datos de contacto primero y después las respuestas sobre el negocio. El borrador se conserva en `sessionStorage` de la pestaña, incluyendo el token que permite editar únicamente esa solicitud. El servidor valida todos los campos. La pregunta sobre otros ingresos solo se exige por debajo de 3.000 €; nadie queda excluido por sus respuestas.
+- La migración `0003_sales_funnel.sql` añade solicitudes, invitaciones y límites de peticiones. Aplica `npm run db:migrate:local` en desarrollo y las migraciones remotas antes de publicar.
+- `PRODUCT_VIDEO_URL` y `CLOSER_CALENDAR_URL` son variables públicas del Worker, inicialmente vacías, configurables en `wrangler.jsonc` o en `.dev.vars` para desarrollo. El vídeo debe ser una URL HTTPS directa reproducible por `<video>` (MP4/WebM), no una página de YouTube. Al configurarlo se reproducirá con `autoplay`, silenciado, `playsInline`, controles y botón para activar sonido. Mientras falte, se muestra únicamente su recuadro. Un fallo de reproducción mantiene una alternativa visible.
+- La agenda debe ser una URL HTTPS de reserva que permita incrustación. También se ofrece un enlace para abrirla en otra pestaña. Hasta configurarla, el formulario guarda la solicitud y explica que aún no hay una cita reservada.
+- En `/admin/solicitudes` se ven los últimos 500 contactos, respuestas y origen de campaña. El administrador marca la reserva después de verificarla en su agenda y marca la llamada como realizada cuando termine. Abrir el calendario o enviar el formulario nunca marca una reserva como confirmada. La sincronización automática de reservas y cancelaciones queda pendiente de elegir proveedor y conectar su webhook.
+- Tras la llamada, el administrador indica la empresa y crea una invitación. Se muestra un enlace para compartir manualmente; todavía no hay servicio de envío de email conectado. Crear otra invitación invalida las anteriores del mismo correo. Los tokens se guardan como SHA-256; el enlace usa un fragmento para que el secreto no entre en URLs HTTP o referrers. La activación transaccional crea la cuenta y consume la invitación una sola vez, incluso ante solicitudes concurrentes.
+- Las invitaciones normales solo crean clientes. La invitación de administrador solo se genera con el comando interno y acceso a D1. Crear una solicitud, reservar o declarar un rol en una petición nunca concede acceso.
 
 ## Rutas y permisos
 
 | Ruta | Acceso |
 | --- | --- |
 | `/` | Landing pública |
-| `/login`, `/registro` | Formularios públicos; redirección si ya hay sesión |
+| `/login` | Inicio de sesión para clientes existentes |
+| `/registro` | Redirige a `/agendar` |
+| `/agendar` | Contacto, negocio y reserva |
+| `/invitacion` | Activación con token privado en el fragmento |
+| `/admin/solicitudes` | Administrador: solicitudes, estado comercial e invitaciones |
 | `/app/*` | Cliente activo |
 | `/admin` | Administrador global activo |
-| `/api/auth/sign-up/email` | POST: registro como cliente |
+| `/api/auth/sign-up/email` | Cerrado; devuelve 404 |
+| `/api/public/config` | GET: URL pública de vídeo y agenda |
+| `/api/public/leads` | POST: crear/actualizar contacto con token propio |
+| `/api/public/leads/:id/business` | PUT: guardar respuestas con token propio |
+| `/api/public/activate` | POST: activar una invitación |
+| `/api/admin/sales/leads` | GET: solicitudes (solo administrador) |
+| `/api/admin/sales/leads/:id` | PATCH: estado comercial |
+| `/api/admin/sales/leads/:id/invite` | POST: generar invitación tras la llamada |
 | `/api/auth/sign-in/email` | POST: inicio de sesión |
 | `/api/auth/sign-out` | POST: cierre de sesión |
 | `/api/auth/get-session` | GET: sesión de Better Auth |
@@ -84,7 +124,7 @@ npm test
 npm run deploy:check
 ```
 
-`build` comprueba los tipos del frontend y Worker y compila React. `test` arranca un Worker HTTPS local con D1 y Durable Objects en almacenamiento temporal aislado; prueba registro, cookies, sesiones, roles, aislamiento, suspensión, reactivación y CSRF sin modificar la base local de desarrollo ni la remota. `deploy:check` empaqueta el Worker sin publicarlo.
+`build` comprueba los tipos del frontend y Worker y compila React. `test` arranca un Worker HTTPS local con D1 y Durable Objects en almacenamiento temporal aislado; prueba el cierre del registro, cookies, sesiones, roles, aislamiento, suspensión, reactivación, CSRF, formularios e invitaciones sin modificar la base local de desarrollo ni la remota. `deploy:check` empaqueta el Worker sin publicarlo.
 
 ## Configuración para Cloudflare
 
@@ -107,7 +147,7 @@ Para un despliegue conectado a GitHub, configura `npm run build` como build y `n
 ## Archivos principales
 
 - `src/router/AppRouter.tsx`: rutas públicas, cliente y administrador.
-- `src/context/AuthContext.tsx`: sesión del navegador y registro/login/logout.
+- `src/context/AuthContext.tsx`: sesión del navegador y login/logout.
 - `src/pages/auth/`: formularios y validaciones.
 - `src/pages/admin/AdminDashboardPage.tsx`: administración de clientes.
 - `worker/auth.ts`: configuración de Better Auth.
@@ -116,3 +156,6 @@ Para un despliegue conectado a GitHub, configura `npm run build` como build y `n
 - `worker/agents/SetterAgent.ts`: estado SQLite independiente por cliente.
 - `scripts/setup-local.mjs`: secretos y configuración local.
 - `scripts/create-admin.mjs`: promoción interna de una cuenta.
+- `scripts/create-admin-invitation.mjs`: invitación interna para el primer administrador.
+- `worker/routes/sales.ts`: API comercial y activación por invitación.
+- `src/pages/BookingPage.tsx`: formulario de contacto, negocio y agenda.

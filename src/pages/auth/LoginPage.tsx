@@ -29,7 +29,7 @@ export default function LoginPage() {
   }
 
   return (
-    <AuthLayout title="Qué bueno verte." description="Inicia sesión para entrar en tu espacio." footer={<p>¿Todavía no tienes cuenta? <Link to="/registro">Crear cuenta<ArrowRight size={14} /></Link></p>}>
+    <AuthLayout title="Qué bueno verte." description="Inicia sesión para entrar en tu espacio." footer={<p>¿Quieres conocer Setter? <Link to="/agendar">Agendar una llamada<ArrowRight size={14} /></Link></p>}>
       {loading && !pending ? <SessionStatus loading message="Comprobando tu sesión…" /> : sessionError && !pending ? (
         <SessionStatus message={sessionError} onRetry={() => { void refresh().catch(() => undefined) }} />
       ) : (
