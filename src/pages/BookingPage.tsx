@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, CalendarDays, Check, CheckCircle2, Clock3, ExternalLink, ShieldCheck } from 'lucide-react'
+import { CalendarDays, Check, CheckCircle2, Clock3, ShieldCheck } from 'lucide-react'
 import { requestApi } from '../lib/api'
 import { businessQuestions, emptyAnswers, type BusinessAnswers } from '../lib/booking-fields'
 import '../styles/booking.css'
@@ -64,9 +64,9 @@ export default function BookingPage() {
   }
 
   return <div className="booking-page">
-    <header className="booking-header"><Link to="/" className="booking-brand">setter<span>.</span></Link><Link to="/login">Acceder <ArrowRight size={15} /></Link></header>
+    <header className="booking-header"><Link to="/" className="booking-brand" aria-label="Setter, volver al inicio">setter<span>.</span></Link><div className="booking-header-actions"><span>30 min · Sin compromiso</span><Link to="/login">Acceder</Link></div></header>
     <main className="booking-layout">
-      <aside className="booking-intro"><span className="section-kicker">El siguiente paso</span><h1>Hablemos de<br /> tu <em>negocio.</em></h1><p>Cuéntanos cómo trabajas hoy. En la llamada veremos cómo Setter puede ayudarte a convertir conversaciones en oportunidades.</p><div className="booking-expectations"><span><Clock3 size={19} /> Una conversación de unos 30 minutos</span><span><CalendarDays size={19} /> Elige el momento que mejor te venga</span><span><ShieldCheck size={19} /> Sin compromiso</span></div><div className="booking-note"><span>01 — CONOCERNOS</span><p>Tu negocio tiene su propia forma de vender. Empecemos por entenderla.</p></div><Link className="booking-back-home" to="/"><ArrowLeft size={15} /> Volver a la web</Link></aside>
+      <aside className="booking-intro"><span className="section-kicker">El siguiente paso</span><h1>Hablemos de tu <em>negocio.</em></h1><p>Cuéntanos cómo trabajas hoy. En la llamada veremos cómo Setter puede ayudarte a convertir conversaciones en oportunidades.</p><div className="booking-expectations"><span><Clock3 size={19} /> Una conversación de unos 30 minutos</span><span><CalendarDays size={19} /> Elige el momento que mejor te venga</span><span><ShieldCheck size={19} /> Sin compromiso</span></div><div className="booking-note"><span>Una llamada, un plan claro</span><p>Tu negocio tiene su propia forma de vender. Empecemos por entenderla.</p></div><Link className="booking-back-home" to="/">Volver a la web</Link></aside>
       <section className="booking-card" aria-label="Agenda tu llamada">
         <ol className="booking-progress">{['Contacto', 'Negocio', 'Reserva'].map((label, index) => <li key={label} className={draft.step === index + 1 ? 'is-current' : draft.step > index + 1 ? 'is-done' : ''} aria-current={draft.step === index + 1 ? 'step' : undefined}><span>{draft.step > index + 1 ? <Check size={15} /> : `0${index + 1}`}</span>{label}</li>)}</ol>
         <h2 tabIndex={-1} ref={heading}>{draft.step === 1 ? 'Primero, tus datos.' : draft.step === 2 ? 'Ahora, tu negocio.' : 'Elige cuándo hablamos.'}</h2>
@@ -86,11 +86,11 @@ export default function BookingPage() {
             </>}
           </fieldset>
           {error && <p className="booking-error" role="alert">{error}</p>}
-          <button className="booking-submit" disabled={pending} type="submit">{pending ? 'Guardando…' : draft.step === 1 ? 'Continuar' : 'Continuar a la reserva'}<ArrowRight size={18} /></button>
-          {draft.step === 2 && <button className="booking-back" type="button" disabled={pending} onClick={() => { setError(''); setDraft(current => ({ ...current, step: 1 })) }}><ArrowLeft size={15} /> Volver a mis datos</button>}
+          <button className="booking-submit" disabled={pending} type="submit">{pending ? 'Guardando…' : draft.step === 1 ? 'Continuar' : 'Continuar a la reserva'}</button>
+          {draft.step === 2 && <button className="booking-back" type="button" disabled={pending} onClick={() => { setError(''); setDraft(current => ({ ...current, step: 1 })) }}>Volver a mis datos</button>}
         </form> : <>
-          {configLoading ? <p role="status">Cargando disponibilidad…</p> : configError ? <div className="booking-error" role="alert">No se pudo cargar la agenda. Tus respuestas están guardadas.<button className="booking-back" onClick={() => setRetry(value => value + 1)}>Reintentar</button></div> : calendar ? <div className="booking-calendar"><iframe src={calendar} title="Disponibilidad del equipo de Setter" referrerPolicy="no-referrer" /><a className="booking-calendar-link" href={calendar} target="_blank" rel="noreferrer">Abrir agenda en otra pestaña <ExternalLink size={15} /></a><p>La cita quedará reservada cuando recibas la confirmación de la agenda.</p></div> : <div className="booking-pending"><CheckCircle2 size={32} /><h3>Solicitud recibida</h3><p>La agenda online todavía no está disponible. Nuestro equipo te contactará para acordar un horario.</p><small>Aún no tienes una llamada reservada.</small></div>}
-          <button className="booking-back" onClick={() => setDraft(current => ({ ...current, step: 2 }))}><ArrowLeft size={15} /> Revisar mis respuestas</button>
+          {configLoading ? <p role="status">Cargando disponibilidad…</p> : configError ? <div className="booking-error" role="alert">No se pudo cargar la agenda. Tus respuestas están guardadas.<button className="booking-back" onClick={() => setRetry(value => value + 1)}>Reintentar</button></div> : calendar ? <div className="booking-calendar"><iframe src={calendar} title="Disponibilidad del equipo de Setter" referrerPolicy="no-referrer" loading="lazy" width="700" height="680" /><a className="booking-calendar-link" href={calendar} target="_blank" rel="noreferrer">Abrir agenda en otra pestaña</a><p>La cita quedará reservada cuando recibas la confirmación de la agenda.</p></div> : <div className="booking-pending"><CheckCircle2 size={32} /><h3>Solicitud recibida</h3><p>La agenda online todavía no está disponible. Nuestro equipo te contactará para acordar un horario.</p><small>Aún no tienes una llamada reservada.</small></div>}
+          <button className="booking-back" onClick={() => setDraft(current => ({ ...current, step: 2 }))}>Revisar mis respuestas</button>
         </>}
       </section>
     </main>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { ArrowRight, LoaderCircle } from 'lucide-react'
+import { LoaderCircle } from 'lucide-react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import AuthLayout, { SessionStatus } from '../../components/auth/AuthLayout'
 import PasswordField from '../../components/auth/PasswordField'
@@ -29,7 +29,7 @@ export default function LoginPage() {
   }
 
   return (
-    <AuthLayout title="Qué bueno verte." description="Inicia sesión para entrar en tu espacio." footer={<p>¿Quieres conocer Setter? <Link to="/agendar">Agendar una llamada<ArrowRight size={14} /></Link></p>}>
+    <AuthLayout title="Qué bueno verte." description="Inicia sesión para entrar en tu espacio." footer={<p>¿Quieres conocer Setter? <Link to="/agendar">Agendar una llamada</Link></p>}>
       {loading && !pending ? <SessionStatus loading message="Comprobando tu sesión…" /> : sessionError && !pending ? (
         <SessionStatus message={sessionError} onRetry={() => { void refresh().catch(() => undefined) }} />
       ) : (
@@ -43,7 +43,7 @@ export default function LoginPage() {
           <PasswordField name="password" label="Contraseña" autoComplete="current-password" placeholder="Tu contraseña" required disabled={pending} />
           {error && <p className="auth-notice auth-notice--error" role="alert">{error}</p>}
           <button className="auth-submit" type="submit" disabled={pending}>
-            {pending ? <>Entrando…<LoaderCircle size={18} className="auth-spinner" /></> : <>Iniciar sesión<ArrowRight size={18} /></>}
+            {pending ? <>Entrando…<LoaderCircle size={18} className="auth-spinner" /></> : 'Iniciar sesión'}
           </button>
         </form>
       )}

@@ -101,10 +101,10 @@ function Brand({ light = false }: { light?: boolean }) {
   )
 }
 
-function PillButton({ children, variant = 'primary', onClick, icon = true }: { children: React.ReactNode; variant?: 'primary' | 'secondary' | 'light'; onClick?: () => void; icon?: boolean }) {
+function PillButton({ children, variant = 'primary', onClick }: { children: React.ReactNode; variant?: 'primary' | 'secondary' | 'light'; onClick?: () => void }) {
   return (
     <button className={`pill-button pill-button--${variant}`} onClick={onClick}>
-      <span>{children}</span>{icon && <ArrowRight size={17} />}
+      <span>{children}</span>
     </button>
   )
 }
@@ -230,26 +230,32 @@ export function Landing({ openBooking, openLogin, authenticated }: { openBooking
         <div className="hero-grid" />
         <header className={`marketing-nav ${scrolled ? 'is-scrolled' : ''}`} ref={navRef}>
           <Brand />
-          <nav className={menuOpen ? 'marketing-nav__links is-open' : 'marketing-nav__links'} aria-label="Navegación principal">
+          <nav id="marketing-navigation" className={menuOpen ? 'marketing-nav__links is-open' : 'marketing-nav__links'} aria-label="Navegación principal">
             <a href="#como" onClick={() => setMenuOpen(false)}>Cómo funciona</a>
             <a href="#producto" onClick={() => setMenuOpen(false)}>Producto</a>
             <a href="#control" onClick={() => setMenuOpen(false)}>Control</a>
           </nav>
-          <button className="nav-login" onClick={openLogin}>{authenticated ? 'Mi panel' : 'Iniciar sesión'} <ArrowRight size={16} /></button>
-          <button className="nav-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label="Abrir menú">{menuOpen ? <X /> : <Menu />}</button>
+          <button className="nav-login" onClick={openLogin}>{authenticated ? 'Mi panel' : 'Iniciar sesión'}</button>
+          <button className="nav-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'} aria-expanded={menuOpen} aria-controls="marketing-navigation">{menuOpen ? <X /> : <Menu />}</button>
         </header>
 
         <div className="hero-inner page-shell video-hero">
           <div className="hero-copy">
             <div className="eyebrow"><span><Instagram size={16} /></span> Tu setter de IA para Instagram</div>
-            <h1>De la conversación<br />a la <em>próxima llamada.</em></h1>
-            <p>Descubre cómo Setter conversa, cualifica y prepara tus oportunidades. Tu equipo se centra en cerrar.</p>
+            <h1>Convierte cada mensaje en una <em>oportunidad real.</em></h1>
+            <p>Setter conversa, cualifica y prepara la siguiente llamada en Instagram, con tu criterio y siempre bajo tu control.</p>
+            <div className="video-hero-actions">
+              <PillButton variant="primary" onClick={openBooking}>Ver cómo encaja en mi negocio</PillButton>
+              <button className="hero-demo-link" onClick={() => document.querySelector('.product-video')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>
+                Ver demo <span aria-hidden="true">01:24</span>
+              </button>
+            </div>
+            <ul className="hero-assurances" aria-label="Ventajas principales">
+              <li><Check size={15} /> Prueba antes de activar</li>
+              <li><Check size={15} /> Toma el control cuando quieras</li>
+            </ul>
           </div>
           <ProductVideo />
-          <div className="video-hero-actions">
-            <PillButton variant="primary" onClick={openBooking}>Agendar una llamada</PillButton>
-            <span>Conoce el producto. Cuéntanos tu negocio. Hablemos.</span>
-          </div>
         </div>
       </section>
 

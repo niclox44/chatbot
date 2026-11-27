@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, LoaderCircle, MessageCircle, ShieldCheck, SlidersHorizontal } from 'lucide-react'
+import { LoaderCircle, MessageCircle, ShieldCheck, SlidersHorizontal } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import '../../styles/auth.css'
 
@@ -19,7 +19,7 @@ export default function AuthLayout({ title, description, children, footer }: Aut
           <span className="brand-mark" aria-hidden="true"><span /><span /></span>
           setter<i>.</i>
         </Link>
-        <Link to="/" className="auth-back"><ArrowLeft size={15} /> Volver al inicio</Link>
+        <Link to="/" className="auth-back">Volver al inicio</Link>
       </header>
       <div className="auth-layout">
         <section className="auth-intro" aria-label="Tu espacio en Setter">
@@ -31,7 +31,7 @@ export default function AuthLayout({ title, description, children, footer }: Aut
             <div><MessageCircle size={19} /><span>Mantén tus conversaciones organizadas.</span></div>
             <div><ShieldCheck size={19} /><span>Decide cuándo tomar el control.</span></div>
           </div>
-          <span className="auth-intro-note">Tu criterio. Tu asistente. Tu control.<ArrowRight size={17} /></span>
+          <span className="auth-intro-note">Tu criterio. Tu asistente. Tu control.</span>
         </section>
         <section className="auth-card" aria-labelledby="auth-title">
           <div className="auth-card-heading">
@@ -52,7 +52,7 @@ export function SessionStatus({ loading = false, message, onRetry }: { loading?:
     <div className="auth-session-status" role={loading ? 'status' : 'alert'}>
       {loading && <LoaderCircle className="auth-spinner" size={24} aria-hidden="true" />}
       <p>{message}</p>
-      {onRetry && <button type="button" className="auth-submit" onClick={onRetry}>Volver a intentarlo<ArrowRight size={17} /></button>}
+      {onRetry && <button type="button" className="auth-submit" onClick={onRetry}>Volver a intentarlo</button>}
     </div>
   )
 }
